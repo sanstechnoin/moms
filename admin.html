@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Mom's Hair Oil</title>
+    
+    <link rel="icon" href="favicon.ico" type="image/x-icon">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    
+    <style>
+        body { background-color: #f4f6f9; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        
+        .status-select { min-width: 130px; cursor: pointer; font-weight: 600; font-size: 0.85rem; border-radius: 20px; }
+        .status-Pending { background-color: #fff3cd; color: #856404; border-color: #ffeeba; }
+        .status-Payment { background-color: #d1e7dd; color: #0f5132; border-color: #badbcc; }
+        .status-Shipped { background-color: #cfe2ff; color: #084298; border-color: #b6d4fe; }
+        .status-Delivered { background-color: #212529; color: #fff; border-color: #212529; }
+        .status-Payment-Notification { background-color: #fd9c3d; color: #fff; border-color: #fd9c3d; }
+        .status-Cancelled { background-color: #f8d7da; color: #721c24; border-color: #f5c6cb; }
+
+        #login-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #1B4D3E; z-index: 9999; display: flex; align-items: center; justify-content: center; }
+        .login-box { background: white; padding: 2.5rem; border-radius: 15px; box-shadow: 0 15px 35px rgba(0,0,0,0.4); text-align: center; width: 90%; max-width: 400px; }
+        #admin-content { display: none; }
+        
+        .stock-live { font-size: 0.75rem; font-weight: 800; color: #198754; display:block; margin-top:2px; letter-spacing: 0.5px; }
+        
+        .icon-btn { cursor: pointer; font-size: 1.1rem; padding: 0 6px; transition: transform 0.2s; }
+        .icon-btn:hover { transform: scale(1.2); }
+        .icon-active { color: #198754; } 
+        .icon-inactive { color: #adb5bd; } 
+        .icon-banner { color: #ffc107; }
+        .msg-card { border-left: 4px solid #1B4D3E; transition: 0.2s; cursor:pointer; }
+        .msg-card:hover { background: #fff; box-shadow: 0 4px 10px rgba(0,0,0,0.1); transform: translateX(2px); }
+        .table-checkbox { width: 40px; text-align: center; }
+        
+        #supportToggle:checked { background-color: #25D366; border-color: #25D366; }
+
+        /* MODAL ANIMATIONS */
+        .modal-icon { font-size: 4rem; margin-bottom: 1rem; }
+        .spin-icon { animation: spin 2s linear infinite; color: #1B4D3E; }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+        .success-icon { color: #198754; animation: pop 0.3s ease-out; }
+        @keyframes pop { 0% { transform: scale(0); } 80% { transform: scale(1.1); } 100% { transform: scale(1); } }
+    </style>
+</head>
+<body>
+
+    <div id="login-overlay">
+        <div class="login-box">
+            <h3 class="fw-bold mb-3" style="color: #1B4D3E;">Admin Login 🔒</h3>
+            <p class="text-muted small mb-4">Restricted Access. Enter Password.</p>
+            <input type="password" id="admin-pass" class="form-control mb-3 text-center" placeholder="Password">
+            <button class="btn btn-success w-100" onclick="checkLogin()">Unlock Panel</button>
+            <p id="login-error" class="text-danger small mt-2" style="display:none;">Incorrect Password</p>
+        </div>
+    </div>
+
+    <div id="admin-content">
+        <nav class="navbar navbar-dark bg-dark sticky-top shadow px-3">
+            <div class="container-fluid">
+                <span class="navbar-brand mb-0 h1"><i class="bi bi-shield-lock-fill"></i> Admin Panel</span>
+                <div>
+                    <button class="btn btn-outline-light btn-sm me-2" onclick="softRefresh()"><i class="bi bi-arrow-clockwise"></i> Refresh Data</button>
+                    <button class="btn btn-danger btn-sm" onclick="logout()"><i class="bi bi-box-arrow-right"></i> Logout</button>
+                </div>
+            </div>
+        </nav>
+
+        <div class="container-fluid mt-4">
+            
+            <div class="row g-4 mb-4">
+                <div class="col-lg-5">
+                    <div class="card shadow-sm border-primary h-100">
+                        <div class="card-header bg-primary text-white d-flex justify-content-between">
+                            <span><i class="bi bi-box-seam"></i> Inventory (MRP / Sale / Stock)</span>
+                            <span class="badge bg-white text-primary">Live DB</span>
+                        </div>
+                        <div class="card-body">
+                            <div class="mb-3 border-bottom pb-2">
+                                <h6 class="fw-bold text-primary small mb-2">Daily Shine (P1)</h6>
+                                <div class="row g-1 align-items-center mb-1">
+                                    <div class="col-2 fw-bold text-muted small">100ml</div>
+                                    <div class="col-3"><input type="number" id="mrp-p1-100" class="form-control form-control-sm" placeholder="MRP"></div>
+                                    <div class="col-3"><input type="number" id="price-p1-100" class="form-control form-control-sm border-success" placeholder="Sale"></div>
+                                    <div class="col-2"><input type="number" id="qty-p1-100" class="form-control form-control-sm" placeholder="Qty"></div>
+                                    <div class="col-2"><span id="live-p1-100" class="stock-live text-end">...</span></div>
+                                </div>
+                                <div class="row g-1 align-items-center">
+                                    <div class="col-2 fw-bold text-muted small">200ml</div>
+                                    <div class="col-3"><input type="number" id="mrp-p1-200" class="form-control form-control-sm" placeholder="MRP"></div>
+                                    <div class="col-3"><input type="number" id="price-p1-200" class="form-control form-control-sm border-success" placeholder="Sale"></div>
+                                    <div class="col-2"><input type="number" id="qty-p1-200" class="form-control form-control-sm" placeholder="Qty"></div>
+                                    <div class="col-2"><span id="live-p1-200" class="stock-live text-end">...</span></div>
+                                </div>
+                            </div>
+                            <div class="mb-3 border-bottom pb-2">
+                                <h6 class="fw-bold text-primary small mb-2">Natural Dark (P2)</h6>
+                                <div class="row g-1 align-items-center mb-1">
+                                    <div class="col-2 fw-bold text-muted small">100ml</div>
+                                    <div class="col-3"><input type="number" id="mrp-p2-100" class="form-control form-control-sm" placeholder="MRP"></div>
+                                    <div class="col-3"><input type="number" id="price-p2-100" class="form-control form-control-sm border-success" placeholder="Sale"></div>
+                                    <div class="col-2"><input type="number" id="qty-p2-100" class="form-control form-control-sm" placeholder="Qty"></div>
+                                    <div class="col-2"><span id="live-p2-100" class="stock-live text-end">...</span></div>
+                                </div>
+                                <div class="row g-1 align-items-center">
+                                    <div class="col-2 fw-bold text-muted small">200ml</div>
+                                    <div class="col-3"><input type="number" id="mrp-p2-200" class="form-control form-control-sm" placeholder="MRP"></div>
+                                    <div class="col-3"><input type="number" id="price-p2-200" class="form-control form-control-sm border-success" placeholder="Sale"></div>
+                                    <div class="col-2"><input type="number" id="qty-p2-200" class="form-control form-control-sm" placeholder="Qty"></div>
+                                    <div class="col-2"><span id="live-p2-200" class="stock-live text-end">...</span></div>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <h6 class="fw-bold text-primary small mb-2">Complete Duo (P3)</h6>
+                                <div class="row g-1 align-items-center mb-1">
+                                    <div class="col-2 fw-bold text-muted small">100ml</div>
+                                    <div class="col-3"><input type="number" id="mrp-p3-100" class="form-control form-control-sm" placeholder="MRP"></div>
+                                    <div class="col-3"><input type="number" id="price-p3-100" class="form-control form-control-sm border-success" placeholder="Sale"></div>
+                                    <div class="col-2"><input type="number" id="qty-p3-100" class="form-control form-control-sm" placeholder="Qty"></div>
+                                    <div class="col-2"><span id="live-p3-100" class="stock-live text-end">...</span></div>
+                                </div>
+                                <div class="row g-1 align-items-center">
+                                    <div class="col-2 fw-bold text-muted small">200ml</div>
+                                    <div class="col-3"><input type="number" id="mrp-p3-200" class="form-control form-control-sm" placeholder="MRP"></div>
+                                    <div class="col-3"><input type="number" id="price-p3-200" class="form-control form-control-sm border-success" placeholder="Sale"></div>
+                                    <div class="col-2"><input type="number" id="qty-p3-200" class="form-control form-control-sm" placeholder="Qty"></div>
+                                    <div class="col-2"><span id="live-p3-200" class="stock-live text-end">...</span></div>
+                                </div>
+                            </div>
+                            <button class="btn btn-sm btn-success w-100" onclick="saveInventory()">Save All Changes</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-3">
+                    <div class="card shadow-sm border-warning h-100">
+                        <div class="card-header bg-warning text-dark d-flex justify-content-between align-items-center">
+                            <span class="fw-bold small"><i class="bi bi-chat-heart"></i> Reviews</span>
+                            <div>
+                                <button class="review-tab-btn active me-1" id="tab-pending" onclick="loadReviews('pending')">Pending <span id="badge-pending" class="badge bg-danger rounded-pill">0</span></button>
+                                <button class="review-tab-btn" id="tab-approved" onclick="loadReviews('approved')">Live</button>
+                            </div>
+                        </div>
+                        <div class="card-body p-0">
+                            <div id="reviews-list-container" class="list-group list-group-flush" style="max-height: 400px; overflow-y:auto;">
+                                <div class="text-center py-4"><div class="spinner-border text-warning spinner-border-sm" role="status"></div></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-4">
+                    <div class="card shadow-sm border-primary h-100">
+                        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                            <div class="d-flex align-items-center gap-2">
+                                <i class="bi bi-headset"></i> 
+                                <span class="fw-bold">Support</span>
+                            </div>
+                            <div class="d-flex align-items-center gap-2 bg-white bg-opacity-10 px-2 py-1 rounded">
+                                <label class="form-check-label text-white small fw-bold" for="supportToggle" id="supportLabel">Offline</label>
+                                <div class="form-check form-switch m-0">
+                                    <input class="form-check-input shadow-none" type="checkbox" id="supportToggle" onchange="toggleSupportStatus()">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-body p-0">
+                            <h6 class="small text-muted fw-bold p-2 border-bottom bg-light m-0">Inbox (Offline Forms)</h6>
+                            <div id="enquiry-list" class="list-group list-group-flush" style="max-height: 400px; overflow-y:auto;">
+                                <div class="text-center text-muted py-3 small">Loading messages...</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-4 mb-4">
+                <div class="col-lg-5">
+                    <div class="card shadow-sm border-info h-100">
+                        <div class="card-header bg-info text-white"><span><i class="bi bi-truck"></i> Shipping Rules</span></div>
+                        <div class="card-body">
+                            <div class="mb-3"><label class="form-label small fw-bold">Free Shipping Above (₹)</label><input type="number" id="ship-free" class="form-control"></div>
+                            <div class="row g-2"><div class="col-6"><label class="form-label small fw-bold">TN Rate</label><input type="number" id="ship-tn" class="form-control"></div><div class="col-6"><label class="form-label small fw-bold">ROI Rate</label><input type="number" id="ship-roi" class="form-control"></div></div>
+                            <button class="btn btn-info text-white w-100 mt-3" onclick="saveShippingRules()">Update Rules</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-7">
+                    <div class="card shadow-sm border-success h-100">
+                        <div class="card-header bg-success text-white d-flex justify-content-between align-items-center"><span><i class="bi bi-ticket-perforated"></i> Coupons (Complex)</span><span class="badge bg-white text-success small" id="coupon-count">0 Active</span></div>
+                        <div class="card-body">
+                            <div class="row g-2 mb-3 bg-light p-2 rounded border">
+                                <div class="col-4"><input type="text" id="new-code" class="form-control form-control-sm text-uppercase fw-bold" placeholder="CODE"></div>
+                                <div class="col-4"><select id="new-type" class="form-select form-select-sm"><option value="flat">₹ Flat</option><option value="percent">% Percent</option></select></div>
+                                <div class="col-4"><input type="number" id="new-val" class="form-control form-control-sm" placeholder="Value"></div>
+                                <div class="col-4"><input type="number" id="new-min" class="form-control form-control-sm" placeholder="Min Order ₹"></div>
+                                <div class="col-4"><input type="date" id="new-expiry" class="form-control form-control-sm"></div>
+                                <div class="col-4"><button class="btn btn-success btn-sm w-100" onclick="addCoupon()">+ Add</button></div>
+                            </div>
+                            <h6 class="small text-muted fw-bold">Active Coupons</h6>
+                            <div class="d-flex justify-content-between small text-muted px-2 mb-1"><span>Details</span><span>Cart | Banner | Delete</span></div>
+                            <ul id="coupon-list" class="list-group list-group-flush small" style="max-height: 120px; overflow-y:auto;"><li class="list-group-item text-center text-muted">Loading...</li></ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-4 mb-4">
+                <div class="col-lg-8">
+                    <div class="card shadow-sm border-secondary h-100">
+                        <div class="card-header bg-secondary text-white"><span><i class="bi bi-gear-fill"></i> Admin Settings & Tools</span></div>
+                        <div class="card-body">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold small">Master Email</label>
+                                    <input type="email" id="master-email" class="form-control">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold small">WhatsApp Number</label>
+                                    <input type="text" id="whatsapp-num" class="form-control" placeholder="9199...">
+                                </div>
+                                
+                                <div class="col-12 border-top pt-2">
+                                    <label class="form-label fw-bold small text-primary"><i class="bi bi-wallet2"></i> UPI ID</label>
+                                    <input type="text" id="upi-id" class="form-control" placeholder="vbrindharani-1@okaxis">
+                                    <small class="text-muted">Enter the UPI ID (e.g. name@bank)</small>
+                                </div>
+
+                                <div class="col-12 text-end pb-3 border-bottom">
+                                    <button class="btn btn-dark px-4" onclick="saveSettings()">Save All Settings</button>
+                                </div>
+                            </div>
+
+                            <div class="row g-3 pt-3">
+                                <div class="col-12">
+                                    <label class="form-label fw-bold small text-primary"><i class="bi bi-qr-code"></i> Update Payment QR Code Image (Not Active)</label>
+                                    <div class="input-group">
+                                        <input type="file" id="qrFile" class="form-control" accept="image/*">
+                                        <button class="btn btn-outline-primary" type="button" onclick="uploadQrCode()">Upload New QR</button>
+                                    </div>
+                                    <small class="text-muted">Upload a clear square image. This saves immediately.</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-4">
+                    <div class="card shadow-sm border-danger h-100">
+                        <div class="card-header bg-danger text-white"><span><i class="bi bi-exclamation-triangle-fill"></i> Danger Zone</span></div>
+                        <div class="card-body text-center d-flex flex-column justify-content-center">
+                            <p class="text-muted small">Irreversible action. Be careful.</p>
+                            <button class="btn btn-outline-danger w-100 py-3" onclick="deleteAllOrders()">
+                                <i class="bi bi-trash3-fill fs-4 d-block mb-1"></i> DELETE ALL ORDERS
+                            </button>
+                        </div>
+                    </div>
+                </div>
+           </div>
+
+            <div class="card shadow-sm mb-5">
+                <div class="card-header bg-white py-3 border-bottom">
+                    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+                        <h5 class="mb-0"><i class="bi bi-list-check"></i> Order Management</h5>
+                        <div class="d-flex gap-2 align-items-center">
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text">From</span>
+                                <input type="date" id="dateFrom" class="form-control" onchange="filterOrders()">
+                                <span class="input-group-text">To</span>
+                                <input type="date" id="dateTo" class="form-control" onchange="filterOrders()">
+                                <button class="btn btn-outline-secondary" onclick="resetDateFilter()">Clear</button>
+                            </div>
+                            <button class="btn btn-sm btn-outline-danger" onclick="deleteSelectedOrders()" id="bulkDeleteBtn" disabled><i class="bi bi-trash"></i> Delete Selected</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle table-bordered mb-0">
+                            <thead class="table-light">
+                                <tr class="text-center align-middle">
+                                    <th class="table-checkbox"><input class="form-check-input" type="checkbox" id="selectAll" onclick="toggleSelectAll()"></th>
+                                    <th>Date</th><th>Order ID</th><th class="text-start">Customer</th><th style="width: 20%;" class="text-start">Address</th><th>Total & UTR</th><th>Tracking #</th><th>Status</th><th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableBody"><tr><td colspan="9" class="text-center py-5">Loading orders...</td></tr></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="updateModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content text-center p-5 border-0 shadow-lg" style="border-radius: 20px;">
+                <div id="loadingState">
+                    <div class="mb-3"><i class="bi bi-hourglass-split modal-icon spin-icon"></i></div>
+                    <h4 class="fw-bold text-dark">Updating...</h4>
+                    <p class="text-muted">Syncing with database</p>
+                    <div class="progress mt-3" style="height: 8px;"><div class="progress-bar progress-bar-striped progress-bar-animated bg-success" style="width: 100%"></div></div>
+                </div>
+                <div id="successState" style="display: none;">
+                    <div class="mb-3"><i class="bi bi-check-circle-fill modal-icon success-icon"></i></div>
+                    <h4 class="fw-bold text-success">Done!</h4>
+                    <p class="text-muted">Changes saved successfully.</p>
+                    <button class="btn btn-dark w-100 rounded-pill mt-3" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="trackingInputModal" tabindex="-1" data-bs-backdrop="static"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><div class="modal-header bg-primary text-white"><h5 class="modal-title">Shipping</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div><div class="modal-body"><input type="text" id="newTrackingNumber" class="form-control" placeholder="Tracking Number"></div><div class="modal-footer"><button type="button" class="btn btn-success" onclick="submitTracking()">Update</button></div></div></div></div>
+    <div class="modal fade" id="detailsModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><div class="modal-header bg-info text-white"><h5 class="modal-title">Contents</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div id="orderItemsContent" class="p-3 bg-light fw-bold" style="white-space: pre-line;"></div></div></div></div></div>
+    <div class="modal fade" id="alertModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><div class="modal-header bg-danger text-white" id="alertHeader"><h5 class="modal-title" id="alertTitle">Alert</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div><div class="modal-body" id="alertBody"></div><div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button></div></div></div></div>
+    <div class="modal fade" id="confirmModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="confirmTitle">Confirm</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body" id="confirmBody"></div><div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button><button type="button" class="btn btn-primary" id="confirmBtnAction">Proceed</button></div></div></div></div>
+    <div class="modal fade" id="securityModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><div class="modal-header bg-dark text-white"><h5>Security Check</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div><div class="modal-body"><input type="password" id="secPassInput" class="form-control text-center" placeholder="Master Password"><div id="secError" class="text-danger small mt-2 fw-bold" style="display:none;">Incorrect</div></div><div class="modal-footer"><button type="button" class="btn btn-danger" onclick="verifySecurity()">Verify</button></div></div></div></div>
+    <div class="modal fade" id="proofModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content bg-transparent border-0 shadow-none">
+                <div class="modal-body p-0 text-center position-relative">                  
+                    <img id="proofImage" src="" class="img-fluid rounded shadow-lg" style="max-height: 85vh; background: #fff;">
+                    <button type="button" class="btn-close btn-close-white position-absolute top-0 end-0 m-3 fs-5 bg-dark p-2 rounded-circle shadow" 
+                            data-bs-dismiss="modal" 
+                            style="z-index: 10; opacity: 1; border: 2px solid white;">
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getFirestore, collection, getDocs, doc, updateDoc, orderBy, query, setDoc, getDoc, where, deleteDoc, increment, addDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-storage.js";
+
+        const firebaseConfig = { apiKey: "AIzaSyA659yIOvlhVTm8-S6RtUDPXxVM8dZZ_kM", authDomain: "momshairoil-3010.firebaseapp.com", projectId: "momshairoil-3010", storageBucket: "momshairoil-3010.firebasestorage.app", messagingSenderId: "884566098620", appId: "1:884566098620:web:bca34f4f82d7b6712ec6b9" };
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const storage = getStorage(app);
+
+        let allOrdersCache = []; 
+        let pendingOrderId = null, pendingStatus = null, pendingConfirmCallback = null, pendingSecurityCallback = null;
+        let unsubSupport = null, unsubCoupons = null, unsubEnquiries = null, unsubProducts = null;
+        window.currentReviewTab = 'pending';
+
+        // AUTH
+        window.checkLogin = function() {
+            if (document.getElementById('admin-pass').value === "brindharani") {
+                document.getElementById('login-overlay').style.display = 'none'; document.getElementById('admin-content').style.display = 'block';
+                sessionStorage.setItem("adminLoggedIn", "true"); initDashboard();
+            } else { document.getElementById('login-error').style.display = 'block'; }
+        };
+        window.logout = function() { sessionStorage.removeItem("adminLoggedIn"); location.reload(); };
+        if (sessionStorage.getItem("adminLoggedIn") === "true") {
+            document.getElementById('login-overlay').style.display = 'none'; document.getElementById('admin-content').style.display = 'block';
+            initDashboard();
+        }
+
+        // SOFT REFRESH
+        window.softRefresh = function() {
+            if(unsubSupport) unsubSupport();
+            if(unsubCoupons) unsubCoupons();
+            if(unsubEnquiries) unsubEnquiries();
+            if(unsubProducts) unsubProducts();
+            document.getElementById('tableBody').innerHTML = '<tr><td colspan="9" class="text-center py-5">Refreshing Data...</td></tr>';
+            initDashboard();
+        };
+
+        function initDashboard() {
+            loadOrders(); loadInventory(); loadReviews('pending'); loadReviewCounts(); loadSettings();
+            loadShippingRules(); loadCoupons(); loadSupportSettings(); loadEnquiries();
+        }
+        // ---  LOGIC FOR DELETES ---
+        window.showConfirm = function(title, body, callback) {
+            document.getElementById('confirmTitle').innerText = title;
+            document.getElementById('confirmBody').innerText = body;
+            pendingConfirmCallback = callback;
+            new bootstrap.Modal(document.getElementById('confirmModal')).show();
+        };
+
+        // Initialize Confirm Button Action
+        document.getElementById('confirmBtnAction').onclick = function() {
+            if(pendingConfirmCallback) pendingConfirmCallback();
+            bootstrap.Modal.getInstance(document.getElementById('confirmModal')).hide();
+        };
+
+        window.askSecurity = function(callback) {
+            pendingSecurityCallback = callback;
+            document.getElementById('secPassInput').value = '';
+            document.getElementById('secError').style.display = 'none';
+            new bootstrap.Modal(document.getElementById('securityModal')).show();
+        };
+
+        window.verifySecurity = function() {
+            const pass = document.getElementById('secPassInput').value;
+            // Checks against the same password used for login
+            if (pass === "brindharani") { 
+                bootstrap.Modal.getInstance(document.getElementById('securityModal')).hide();
+                if(pendingSecurityCallback) pendingSecurityCallback();
+            } else {
+                document.getElementById('secError').style.display = 'block';
+            }
+        };
+        // --- INVENTORY ---
+        async function loadInventory() {
+            const pIds = ['p1', 'p2', 'p3'];
+            for (const pid of pIds) {
+                const docSnap = await getDoc(doc(db, "products", pid));
+                if(docSnap.exists()) {
+                    const d = docSnap.data();
+                    const v = d.variants || {}; 
+                    if(v['100ml']) {
+                        document.getElementById(`mrp-${pid}-100`).value = v['100ml'].mrp || '';
+                        document.getElementById(`price-${pid}-100`).value = v['100ml'].price || '';
+                        document.getElementById(`qty-${pid}-100`).value = v['100ml'].stock || 0;
+                        document.getElementById(`live-${pid}-100`).innerText = (v['100ml'].stock || 0) + " Stock";
+                    }
+                    if(v['200ml']) {
+                        document.getElementById(`mrp-${pid}-200`).value = v['200ml'].mrp || '';
+                        document.getElementById(`price-${pid}-200`).value = v['200ml'].price || '';
+                        document.getElementById(`qty-${pid}-200`).value = v['200ml'].stock || 0;
+                        document.getElementById(`live-${pid}-200`).innerText = (v['200ml'].stock || 0) + " Stock";
+                    }
+                }
+            }
+        }
+        
+        window.saveInventory = async function() {
+            startLoading();
+            try {
+                const pIds = ['p1', 'p2', 'p3'];
+                const promises = pIds.map(pid => {
+                    const v = {
+                        '100ml': {
+                            mrp: parseInt(document.getElementById(`mrp-${pid}-100`).value) || 0,
+                            price: parseInt(document.getElementById(`price-${pid}-100`).value) || 0,
+                            stock: parseInt(document.getElementById(`qty-${pid}-100`).value) || 0
+                        },
+                        '200ml': {
+                            mrp: parseInt(document.getElementById(`mrp-${pid}-200`).value) || 0,
+                            price: parseInt(document.getElementById(`price-${pid}-200`).value) || 0,
+                            stock: parseInt(document.getElementById(`qty-${pid}-200`).value) || 0
+                        }
+                    };
+                    return updateDoc(doc(db, "products", pid), { variants: v });
+                });
+                await Promise.all(promises);
+                loadInventory(); stopLoading();
+            } catch (e) { console.error(e); showAlert("Error", "Failed to save."); stopLoading(); }
+        }
+
+        // --- REVIEWS ---
+        async function loadReviewCounts() { try { const sP = await getDocs(query(collection(db, "reviews"), where("status", "==", "pending"))); document.getElementById('badge-pending').innerText = sP.size; const sA = await getDocs(query(collection(db, "reviews"), where("status", "==", "approved"))); document.getElementById('badge-approved').innerText = sA.size; } catch(e){} }
+        window.loadReviews = async function(status) {
+            window.currentReviewTab = status; document.querySelectorAll('.review-tab-btn').forEach(b => b.classList.remove('active')); document.getElementById(`tab-${status}`).classList.add('active');
+            const list = document.getElementById('reviews-list-container'); list.innerHTML = '<div class="text-center py-4"><div class="spinner-border text-warning" role="status"></div></div>';
+            try { const s = await getDocs(query(collection(db, "reviews"), where("status", "==", status))); if (s.empty) { list.innerHTML = `<div class="text-center text-muted py-4 small">No ${status} reviews.</div>`; return; }
+                let html = ''; s.forEach(d => { const r = d.data(); const b = status === 'pending' ? `<button class="btn btn-sm btn-success py-0" onclick="updateReviewStatus('${d.id}','approved')">✔</button><button class="btn btn-sm btn-danger py-0" onclick="deleteReview('${d.id}')">✖</button>` : `<button class="btn btn-sm btn-outline-dark py-0" onclick="updateReviewStatus('${d.id}','pending')">Hide</button><button class="btn btn-sm btn-danger py-0" onclick="deleteReview('${d.id}')"><i class="bi bi-trash"></i></button>`; html += `<div class="list-group-item d-flex justify-content-between align-items-center bg-transparent"><div class="me-2"><span class="fw-bold text-dark small">${r.name}</span> <span class="text-warning small">${'★'.repeat(r.rating)}</span><br><small class="text-muted fst-italic">"${r.text}"</small></div><div class="d-flex gap-1">${b}</div></div>`; }); list.innerHTML = html; loadReviewCounts();
+            } catch (e) { list.innerHTML = `<div class="text-center text-danger">Error loading.</div>`; }
+        };
+        window.updateReviewStatus = async function(id, s) { await updateDoc(doc(db, "reviews", id), { status: s }); loadReviews(window.currentReviewTab); };
+        window.deleteReview = async function(id) { showConfirm("Delete Review", "Sure?", async () => { await deleteDoc(doc(db, "reviews", id)); loadReviews(window.currentReviewTab); }); };
+
+        // --- SUPPORT ---
+        function loadSupportSettings() { unsubSupport = onSnapshot(doc(db, "settings", "support"), d => { if(d.exists()) { const isOnline = d.data().isOnline; document.getElementById('supportToggle').checked = isOnline; const l = document.getElementById('supportLabel'); l.innerText = isOnline ? "Online" : "Offline"; l.className = isOnline ? "form-check-label text-white small fw-bold" : "form-check-label text-white-50 small"; }}); }
+        window.toggleSupportStatus = async function() { await setDoc(doc(db, "settings", "support"), { isOnline: document.getElementById('supportToggle').checked }); }
+        function loadEnquiries() { unsubEnquiries = onSnapshot(query(collection(db, "enquiries"), orderBy("timestamp", "desc")), s => { let h=''; if(s.empty) { document.getElementById('enquiry-list').innerHTML = '<div class="text-center text-muted py-3 small">No offline messages.</div>'; return; } s.forEach(d => { const m=d.data(); const t = m.timestamp ? new Date(m.timestamp.seconds*1000).toLocaleDateString() : ''; 
+            // PHONE CLEANER
+            let cleanPhone = m.phone.replace(/\D/g, ''); if(cleanPhone.length===10) cleanPhone='91'+cleanPhone;
+            h+=`<div class="list-group-item msg-card border-0 mb-2 rounded bg-light small"><div class="d-flex justify-content-between"><strong class="text-dark small">${m.name}</strong><small class="text-muted" style="font-size:0.65rem">${t}</small></div><p class="text-muted mb-1 text-truncate">${m.message}</p><div class="d-flex gap-2"><a href="https://wa.me/${cleanPhone}" target="_blank" class="text-success text-decoration-none fw-bold"><i class="bi bi-whatsapp"></i> Reply</a><span class="text-danger fw-bold" style="cursor:pointer;" onclick="deleteEnquiry('${d.id}')">&times; Del</span></div></div>`; }); document.getElementById('enquiry-list').innerHTML = h; }, (e) => {}); }
+        window.deleteEnquiry = async function(id) { if(confirm("Delete message?")) await deleteDoc(doc(db, "enquiries", id)); }
+
+        // --- SHIPPING & COUPONS ---
+        async function loadShippingRules() { const s = await getDoc(doc(db, "settings", "shipping")); if(s.exists()) { const d=s.data(); document.getElementById('ship-free').value=d.freeLimit; document.getElementById('ship-tn').value=d.tnRate; document.getElementById('ship-roi').value=d.roiRate; } }
+        window.saveShippingRules = async function() { startLoading(); await setDoc(doc(db, "settings", "shipping"), { freeLimit: parseInt(document.getElementById('ship-free').value), tnRate: parseInt(document.getElementById('ship-tn').value), roiRate: parseInt(document.getElementById('ship-roi').value) }); stopLoading(); }
+        async function loadCoupons() { unsubCoupons = onSnapshot(query(collection(db, "coupons")), s => { document.getElementById('coupon-count').innerText=s.size + " Active"; let h=''; s.forEach(d => { const c=d.data(); const tl = c.type === 'percent' ? '%' : '₹'; const e = c.isVisible ? 'bi-eye-fill icon-active' : 'bi-eye-slash-fill icon-inactive'; const st = c.isBanner ? 'bi-megaphone-fill icon-banner' : 'bi-megaphone icon-inactive'; h+=`<li class="list-group-item d-flex justify-content-between align-items-center px-2 py-1"><div><span class="fw-bold small">${c.code}</span> <span class="text-muted small">${c.value}${tl} OFF • Min ₹${c.minOrder}</span></div><div class="d-flex align-items-center gap-1"><i class="bi ${e} icon-btn" style="font-size:0.9rem" onclick="toggleCouponField('${d.id}', 'isVisible', ${!c.isVisible})" title="Show"></i><i class="bi ${st} icon-btn" style="font-size:0.9rem" onclick="toggleCouponField('${d.id}', 'isBanner', ${!c.isBanner})" title="Banner"></i><button class="btn btn-sm btn-outline-danger ms-2 px-2 py-0" onclick="deleteCoupon('${d.id}')">&times;</button></div></li>`; }); document.getElementById('coupon-list').innerHTML=h; }); }
+        window.toggleCouponField = async function(id, f, v) { await updateDoc(doc(db, "coupons", id), { [f]: v }); }
+        window.addCoupon = async function() {
+            const c = document.getElementById('new-code').value.toUpperCase().trim();
+            const v = document.getElementById('new-val').value;
+            
+            // 1. Get the entered expiry date
+            let expiryDate = document.getElementById('new-expiry').value;
+
+            // 2. If no date is selected, set it to 1 year from today by default
+            if (!expiryDate) {
+                const d = new Date();
+                d.setFullYear(d.getFullYear() + 1);
+                // Format date as YYYY-MM-DD
+                expiryDate = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, '0') + "-" + String(d.getDate()).padStart(2, '0');
+            }
+
+            if(c && v) { 
+                startLoading(); 
+                await addDoc(collection(db, "coupons"), {
+                    code: c, 
+                    value: parseInt(v), 
+                    type: document.getElementById('new-type').value, 
+                    minOrder: parseInt(document.getElementById('new-min').value) || 0, 
+                    expiry: expiryDate, // Use the calculated date
+                    isVisible: true, 
+                    isBanner: false
+                }); 
+                document.getElementById('new-code').value = ''; 
+                stopLoading(); 
+            } 
+        }
+        window.deleteCoupon = async function(id) { if(confirm("Delete coupon?")) await deleteDoc(doc(db, "coupons", id)); }
+
+        // --- SETTINGS & QR CODE (FIXED: Added UPI ID Save) ---
+        async function loadSettings() { 
+            const s = await getDoc(doc(db, "settings", "config")); 
+            if(s.exists()) { 
+                document.getElementById('master-email').value=s.data().masterEmail; 
+                document.getElementById('whatsapp-num').value=s.data().whatsappNumber||""; 
+                // FETCH UPI ID
+                document.getElementById('upi-id').value = s.data().upiId || ""; 
+            } 
+        }
+        window.saveSettings = async function() { 
+            startLoading(); 
+            // SAVE UPI ID
+            await setDoc(doc(db, "settings", "config"), { 
+                masterEmail: document.getElementById('master-email').value, 
+                whatsappNumber: document.getElementById('whatsapp-num').value,
+                upiId: document.getElementById('upi-id').value
+            }, {merge:true}); 
+            stopLoading(); 
+        }
+        window.uploadQrCode = async function() {
+            const fileInput = document.getElementById('qrFile');
+            const file = fileInput.files[0];
+            
+            if (!file) {
+                alert("Please select a file first.");
+                return;
+            }
+
+            // 1. Get the modal element
+            const modalEl = document.getElementById('updateModal');
+            // 2. Safely get the Bootstrap modal instance
+            const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+            
+            // 3. Show Loading State
+            document.getElementById('loadingState').style.display = 'block';
+            document.getElementById('successState').style.display = 'none';
+            modal.show();
+
+            try {
+                // 4. Create unique filename (timestamp) so browser doesn't cache it
+                const timestamp = new Date().getTime();
+                const uniqueName = "settings/payment_qr_" + timestamp + ".png";
+                
+                // 5. Upload to Firebase Storage
+                const sRef = ref(storage, uniqueName);
+                await uploadBytes(sRef, file);
+                
+                // 6. Get the new URL
+                const url = await getDownloadURL(sRef);
+                
+                // 7. Save URL to Database
+                await setDoc(doc(db, "settings", "config"), { qrCodeUrl: url }, { merge: true });
+
+                // 8. Show Success State
+                document.getElementById('loadingState').style.display = 'none';
+                document.getElementById('successState').style.display = 'block';
+                
+                // 9. Close automatically after 1.5 seconds
+                setTimeout(() => {
+                    modal.hide();
+                    // Force clean up any stuck gray backdrops
+                    const backdrops = document.querySelectorAll('.modal-backdrop');
+                    backdrops.forEach(b => b.remove());
+                    // Clear the input
+                    fileInput.value = '';
+                }, 1500);
+                
+            } catch (error) {
+                console.error("Upload Error:", error);
+                
+                // FORCE CLOSE MODAL ON ERROR
+                modal.hide();
+                const backdrops = document.querySelectorAll('.modal-backdrop');
+                backdrops.forEach(b => b.remove());
+                
+                // Show the specific error message to you
+                if (error.code === 'storage/unauthorized') {
+                    alert("⚠️ Permission Denied.\n\nYour Firebase Storage rules might be blocking the upload.\n\nGo to Firebase Console > Storage > Rules and ensure writing is allowed.");
+                } else {
+                    alert("⚠️ Upload Failed: " + error.message);
+                }
+            }
+        };
+
+        // --- ORDERS ---
+        window.deleteOrder = function(docId) { showConfirm("Delete Order", "Delete this specific order?", () => { askSecurity(async () => { startLoading(); await deleteDoc(doc(db, "orders", docId)); loadOrders(); stopLoading(); }); }); };
+        window.deleteAllOrders = function() { showConfirm("⚠️ DANGER", "Delete ALL orders?", () => { askSecurity(async () => { startLoading(); const s = await getDocs(query(collection(db, "orders"))); s.forEach(d => deleteDoc(d.ref)); loadOrders(); stopLoading(); }); }); };
+        window.toggleSelectAll = function() { const c = document.getElementById('selectAll').checked; document.querySelectorAll('.order-checkbox').forEach(cb => cb.checked = c); updateBulkBtn(); };
+        window.updateBulkBtn = function() { const c = document.querySelectorAll('.order-checkbox:checked').length; const b = document.getElementById('bulkDeleteBtn'); b.disabled = c === 0; b.innerHTML = c > 0 ? `<i class="bi bi-trash"></i> Delete (${c})` : `<i class="bi bi-trash"></i> Delete Selected`; };
+        window.deleteSelectedOrders = function() { const s = Array.from(document.querySelectorAll('.order-checkbox:checked')).map(cb => cb.value); if(s.length === 0) return; showConfirm("Bulk Delete", `Delete ${s.length} orders?`, () => { askSecurity(async () => { startLoading(); await Promise.all(s.map(id => deleteDoc(doc(db, "orders", id)))); loadOrders(); stopLoading(); }); }); };
+
+        async function loadOrders() {
+            try {
+                // Fallback to basic fetch if index fails
+                const s = await getDocs(collection(db, "orders"));
+                allOrdersCache = []; s.forEach(doc => allOrdersCache.push({ id: doc.id, ...doc.data() }));
+                allOrdersCache.sort((a,b) => (b.timestamp?.seconds || 0) - (a.timestamp?.seconds || 0));
+                renderOrders(allOrdersCache);
+            } catch(e) { console.error("Order Load Error", e); }
+        }
+        window.filterOrders = function() { const start = document.getElementById('dateFrom').value ? new Date(document.getElementById('dateFrom').value) : null; const end = document.getElementById('dateTo').value ? new Date(document.getElementById('dateTo').value) : null; if(end) end.setHours(23, 59, 59); const f = allOrdersCache.filter(o => { if(!o.timestamp) return false; const d = new Date(o.timestamp.seconds * 1000); return (!start || d >= start) && (!end || d <= end); }); renderOrders(f); }
+        window.resetDateFilter = function() { document.getElementById('dateFrom').value = ''; document.getElementById('dateTo').value = ''; renderOrders(allOrdersCache); }
+        function renderOrders(orders) {
+            const tb = document.getElementById('tableBody');
+            if(orders.length === 0) { tb.innerHTML = `<tr><td colspan="9" class="text-center py-5">No orders found.</td></tr>`; return; }
+            let html = '';
+            orders.forEach(o => {
+                const d = o.timestamp ? new Date(o.timestamp.seconds * 1000).toLocaleDateString() : 'N/A';
+                
+                let sc = "status-Pending";
+                if (o.status && o.status.includes("Payment")) sc = "status-Payment";
+                else if (o.status && o.status.includes("Shipped")) sc = "status-Shipped";
+                else if (o.status && o.status.includes("Delivered")) sc = "status-Delivered";
+                else if (o.status && o.status.includes("Cancelled")) sc = "status-Cancelled";
+
+                let paymentDisplay = `UTR: ${o.txnId || 'N/A'}`;
+                if (o.screenshot && o.screenshot !== "UPLOAD_FAILED") {
+                    paymentDisplay += `<br><span onclick="viewProof('${o.screenshot}')" class="badge bg-info text-decoration-none mt-1" style="cursor:pointer;">📷 View Proof</span>`;
+                }
+                // -----------------------------------------------
+
+                html += `<tr class="text-center">
+                    <td class="table-checkbox"><input class="form-check-input order-checkbox" type="checkbox" value="${o.id}" onclick="updateBulkBtn()"></td>
+                    <td><small>${d}</small></td>
+                    <td><span class="badge bg-secondary">${o.orderId || o.id}</span></td>
+                    <td class="text-start"><strong>${o.name}</strong><br><small>${o.phone}</small></td>
+                    <td class="text-start"><small>${o.address}</small></td>
+                    
+                    <td><strong>₹${o.total}</strong><br><small class="text-muted">${paymentDisplay}</small></td>
+                    
+                    <td>${o.trackingNumber || '-'}</td>
+                    <td><select class="form-select form-select-sm status-select ${sc}" onchange="updateStatus('${o.id}', this.value)">
+                        <option value="Pending Verification" ${o.status==='Pending Verification'?'selected':''}>Pending</option>
+                        <option value="Payment Notification" ${o.status==='Payment Notification'?'selected':''}>Payment Notif.</option>
+                        <option value="Payment Received" ${o.status==='Payment Received'?'selected':''}>Paid</option>
+                        <option value="Shipped" ${o.status==='Shipped'?'selected':''}>Shipped</option>
+                        <option value="Delivered" ${o.status==='Delivered'?'selected':''}>Delivered</option>
+                        <option value="Cancelled" ${o.status==='Cancelled'?'selected':''}>Cancelled</option>
+                    </select></td>
+                    <td><div class="d-flex flex-column gap-1">
+                        <button class="btn btn-sm btn-outline-primary" onclick="viewDetails('${encodeURIComponent(o.items)}')">Details</button>
+                        <button class="btn btn-sm btn-success" onclick="sendWhatsappUpdate('${o.phone}', '${o.name}', '${o.orderId}', '${o.status}')">Notify</button>
+                        <button class="btn btn-sm btn-outline-danger" onclick="deleteOrder('${o.id}')"><i class="bi bi-trash"></i></button>
+                    </div></td>
+                </tr>`;
+            });
+            tb.innerHTML = html; 
+            document.getElementById('selectAll').checked = false; 
+            updateBulkBtn();
+        }
+        window.updateStatus = function(docId, newStatus) { if (newStatus === "Shipped") { pendingOrderId = docId; pendingStatus = newStatus; document.getElementById('newTrackingNumber').value = ""; new bootstrap.Modal(document.getElementById('trackingInputModal')).show(); } else { performUpdate(docId, newStatus); } };
+        window.submitTracking = function() { const t = document.getElementById('newTrackingNumber').value.trim() || "NA"; bootstrap.Modal.getInstance(document.getElementById('trackingInputModal')).hide(); performUpdate(pendingOrderId, pendingStatus, t); };
+        async function performUpdate(docId, newStatus, trackingNum = null) {
+            startLoading();
+            try {
+                const orderRef = doc(db, "orders", docId);
+                
+                // 1. Get the CURRENT order state first
+                const snap = await getDoc(orderRef);
+                if (!snap.exists()) throw "Order not found";
+                
+                const oldStatus = snap.data().status;
+                const cartDetails = snap.data().cartDetails;
+
+                // 2. STOCK LOGIC: Handle Inventory Changes
+                // A. If we are CANCELLING an active order -> Increase Stock (+)
+                if (newStatus === "Cancelled" && oldStatus !== "Cancelled") {
+                    if (cartDetails) {
+                        const promises = cartDetails.map(item => {
+                            const fieldPath = `variants.${item.size}.stock`;
+                            return updateDoc(doc(db, "products", item.id), { [fieldPath]: increment(1) });
+                        });
+                        await Promise.all(promises);
+                    }
+                }
+                
+                // B. If we are RESTORING a cancelled order (Un-Cancel) -> Decrease Stock (-)
+                else if (oldStatus === "Cancelled" && newStatus !== "Cancelled") {
+                    if (cartDetails) {
+                        const promises = cartDetails.map(item => {
+                            const fieldPath = `variants.${item.size}.stock`;
+                            return updateDoc(doc(db, "products", item.id), { [fieldPath]: increment(-1) });
+                        });
+                        await Promise.all(promises);
+                    }
+                }
+
+                // 3. Update the Order Status
+                let updateData = { status: newStatus };
+                if (trackingNum) updateData.trackingNumber = trackingNum;
+                
+                await updateDoc(orderRef, updateData);
+                
+                // 4. Refresh UI
+                loadOrders();
+                loadInventory(); // This will now show the correct live numbers immediately
+                stopLoading();
+
+            } catch (e) {
+                console.error(e);
+                alert("Error updating status. Please try again.");
+                stopLoading();
+            }
+        }
+        window.viewDetails = function(enc) { document.getElementById('orderItemsContent').innerText = decodeURIComponent(enc); new bootstrap.Modal(document.getElementById('detailsModal')).show(); };
+        window.viewProof = function(url) {
+            document.getElementById('proofImage').src = url;
+            new bootstrap.Modal(document.getElementById('proofModal')).show();
+        };
+        // BETTER WHATSAPP MSG + TRACKER LINK
+        window.sendWhatsappUpdate = function(ph, nm, oid, st) { 
+            let msg = `Hello ${nm}, update on Order ${oid}: ${st}.`;
+            const trackerUrl = "https://momhairoil.in/tracker.html";
+            if(st === "Payment Received") msg = `Hello ${nm}! 🌿 We have received your payment for Order ${oid}. Your natural batch is being prepared with care!`;
+            else if (st === "Shipped") msg = `Great news ${nm}! 🚚 Your Order ${oid} has been SHIPPED! Track your package here: ${trackerUrl}`;
+            else if (st === "Delivered") msg = `Hi ${nm}! 🎉 Your order ${oid} has been DELIVERED. We hope you love it! Please leave us a review here: ${trackerUrl}`;
+            else if (st === "Payment Notification") msg = `Hello ${nm}, regarding Order ${oid}. We haven't received your payment yet. ⚠️ Please share the screenshot or UTR number so we can process your order.`;
+            
+            // Clean phone number
+            let cleanPhone = ph.replace(/\D/g, ''); 
+            if(cleanPhone.length === 10) cleanPhone = '91' + cleanPhone;
+            window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`, '_blank');
+        };
+
+        function startLoading() { document.getElementById('loadingState').style.display='block'; document.getElementById('successState').style.display='none'; new bootstrap.Modal(document.getElementById('updateModal')).show(); }
+        function stopLoading() { 
+            document.getElementById('loadingState').style.display='none'; 
+            document.getElementById('successState').style.display='block'; 
+            setTimeout(() => bootstrap.Modal.getInstance(document.getElementById('updateModal')).hide(), 1500); 
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,142 @@
+:root {
+    --color-primary: #1B4D3E; /* Deep Green */
+    --color-accent: #C17C28;  /* Gold/Copper */
+    --color-cream: #F9F7F3;
+}
+
+body {
+    font-family: 'Lato', sans-serif;
+    color: #333;
+    background-color: var(--color-cream);
+}
+
+.font-heading {
+    font-family: 'Playfair Display', serif;
+}
+
+/* Overriding Bootstrap Colors */
+.text-primary { color: var(--color-primary) !important; }
+.bg-primary { background-color: var(--color-primary) !important; }
+.btn-primary { 
+    background-color: var(--color-primary); 
+    border-color: var(--color-primary);
+}
+.btn-primary:hover {
+    background-color: #12352a;
+    border-color: #12352a;
+}
+.btn-outline-primary {
+    color: var(--color-primary);
+    border-color: var(--color-primary);
+}
+.btn-outline-primary:hover {
+    background-color: var(--color-primary);
+    color: white;
+}
+
+/* Pre-Order Button */
+.btn-preorder {
+    background-color: var(--color-accent);
+    color: white;
+    border: none;
+    font-weight: bold;
+}
+.btn-preorder:hover {
+    background-color: #a3661e;
+    color: white;
+}
+
+.text-accent { color: var(--color-accent) !important; }
+.bg-accent { background-color: var(--color-accent) !important; }
+.bg-cream { background-color: var(--color-cream) !important; }
+
+/* Custom Styles */
+.rounded-arch {
+    border-radius: 150px 150px 0 0;
+}
+.product-card {
+    transition: transform 0.3s;
+}
+.product-card:hover {
+    transform: translateY(-5px);
+}
+.bg-light-gold {
+    background-color: #fff9ee;
+}
+.ls-2 { letter-spacing: 2px; }
+
+/* Mobile Navbar Fix */
+.navbar-toggler:focus {
+    box-shadow: none;
+}
+
+/* Cart Jiggle Animation */
+@keyframes cart-bounce {
+    0% { transform: scale(1); }
+    30% { transform: scale(1.2); }
+    50% { transform: scale(0.9); }
+    70% { transform: scale(1.1); }
+    100% { transform: scale(1); }
+}
+
+.cart-animate {
+    animation: cart-bounce 0.5s ease-in-out;
+    background-color: var(--color-accent) !important;
+    border-color: var(--color-accent) !important;
+    color: white !important;
+}
+
+/* Scroll To Top Button (Right Side) */
+#scrollTopBtn {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    z-index: 99;
+    width: 50px;
+    height: 50px;
+    font-size: 1.5rem;
+}
+
+/* Social Hover */
+.hover-gold:hover {
+    color: var(--color-accent) !important;
+    transition: color 0.3s;
+}
+
+/* --- REVIEWS CAROUSEL STYLES --- */
+.reviews-wrapper {
+    overflow: hidden;
+    width: 100%;
+    position: relative;
+    padding: 20px 0;
+}
+
+.reviews-track {
+    display: flex;
+    gap: 2rem;
+    width: max-content;
+    /* Speed: 30s for smooth rotation */
+    animation: scroll-reviews 30s linear infinite;
+}
+
+/* Stop rotation on hover or touch */
+.reviews-track:hover, .reviews-track:active {
+    animation-play-state: paused;
+}
+
+.review-card-carousel {
+    width: 350px; /* Fixed width for consistent cards */
+    flex-shrink: 0;
+    background: #fdfdfb;
+    border: 1px solid #eee;
+    padding: 2rem;
+    border-radius: 12px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+}
+
+@keyframes scroll-reviews {
+    0% { transform: translateX(0); }
+    /* We move -50% because we have 2 identical sets of cards */
+    /* This creates a seamless infinite loop effect */
+    100% { transform: translateX(calc(-50% - 1rem)); } 
+}
